@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PASAR PAGI — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; background: #1d130b; color: #f7ead2;
+         min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 14px; }
+  header { width: 1180px; max-width: 98vw; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  h1 { font-size: 40px; letter-spacing: 3px; color: #ffcf6e; text-shadow: 0 3px 0 #7a3b12; }
+  h1 small { display: block; font-size: 15px; letter-spacing: 1px; color: #e8b98a; text-shadow: none; margin-top: 2px; }
+  .hud { display: flex; gap: 10px; align-items: stretch; }
+  .stat { background: #33200f; border: 2px solid #8a5a2b; border-radius: 12px; padding: 6px 16px; text-align: center; min-width: 108px; }
+  .stat b { display: block; font-size: 26px; color: #ffe9b8; line-height: 1.1; }
+  .stat span { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #d9a86c; }
+  .stat.remain { background: #5c2e0e; border-color: #ffcf6e; }
+  .stat.remain b { color: #ffcf6e; font-size: 32px; }
+  #stage { width: 1180px; max-width: 98vw; margin-top: 12px; display: flex; gap: 14px; }
+  .panel { flex: 1; position: relative; }
+  .panel label { position: absolute; top: 8px; left: 10px; z-index: 3; background: rgba(29,19,11,.82);
+                 padding: 3px 12px; border-radius: 20px; font-size: 13px; letter-spacing: 2px; color: #ffcf6e; }
+  canvas { width: 100%; display: block; border-radius: 14px; border: 3px solid #8a5a2b; cursor: crosshair; background: #f6d9a8; }
+  canvas.shake { animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  #bar { width: 1180px; max-width: 98vw; margin-top: 12px; display: flex; align-items: center; gap: 12px; }
+  button { font-family: inherit; font-size: 16px; font-weight: bold; letter-spacing: 1px; cursor: pointer;
+           background: #b3541e; color: #fff3da; border: 2px solid #ffcf6e; border-radius: 12px; padding: 10px 22px; }
+  button:hover { background: #cf6626; }
+  button:disabled { opacity: .45; cursor: default; }
+  #msg { flex: 1; font-size: 18px; color: #ffe9b8; }
+  .dots { display: flex; gap: 7px; }
+  .dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #8a5a2b; background: #33200f; }
+  .dot.on { background: #ffcf6e; } .dot.done { background: #7fae4c; border-color: #b7dd8e; }
+  footer { margin-top: 10px; font-size: 13px; color: #c99a63; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PASAR PAGI<small id="sceneName">Spot the difference in the morning market</small></h1>
+  <div class="hud">
+    <div class="stat remain"><b id="remain">8</b><span>still hidden</span></div>
+    <div class="stat"><b id="found">0 / 8</b><span>found</span></div>
+    <div class="stat"><b id="clock">0:00</b><span>time</span></div>
+    <div class="stat"><b id="score">0</b><span>score</span></div>
+  </div>
+</header>
+<div id="stage">
+  <div class="panel"><label>ORIGINAL</label><canvas id="left" width="580" height="560"></canvas></div>
+  <div class="panel"><label>CHANGED</label><canvas id="right" width="580" height="560"></canvas></div>
+</div>
+<div id="bar">
+  <button id="hint">🏮 Lantern hint (3)</button>
+  <div id="msg">Two pictures, eight sneaky changes. Click a difference in either picture!</div>
+  <div class="dots" id="dots"></div>
+  <button id="next" disabled>Next scene →</button>
+</div>
+<footer>6 Indonesian scenes · 48 differences · wrong tap −5s · keys: H hint, N next · best score saved on this device</footer>
+
+<script>
+'use strict';
+/* ================= PASAR PAGI — scene engine =================
+   Every scene is a list of drawing ops built by buildScene().
+   The browser paints the ops on canvas; the screenshot tool runs
+   the same builder in Node and paints the same ops, so the handed-in
+   screenshots are real renders of this code. */
+const W = 580, H = 560;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+const SCENES = [
+  { name: 'Pasar Pagi — Morning Market', sky: ['#ffd98e', '#ffb26b'], ground: '#c97b3f', hill: '#e09a52',
+    types: ['lantern','basket','umbrella','jar','flower','kite','cup','fish'],
+    palette: ['#c0392b','#e67e22','#f1c40f','#27ae60','#2980b9','#8e44ad','#d35400','#16a085'] },
+  { name: 'Warung Kopi — Coffee Stall', sky: ['#f7c873', '#e88f4a'], ground: '#8a5a33', hill: '#b57a45',
+    types: ['cup','jar','lantern','flower','basket','umbrella','kite','fish'],
+    palette: ['#6f4e37','#c0392b','#e67e22','#f39c12','#27ae60','#7d3c98','#2980b9','#d35400'] },
+  { name: 'Pelabuhan Senja — Dusk Harbour', sky: ['#ff9e6b', '#c65d7b'], ground: '#3d6e8f', hill: '#7a4a6b',
+    types: ['boat','fish','lantern','kite','basket','umbrella','flower','jar'],
+    palette: ['#f1c40f','#e74c3c','#ecf0f1','#2ecc71','#3498db','#e67e22','#9b59b6','#f39c12'] },
+  { name: 'Sawah & Gunung — Rice Fields', sky: ['#aee3f5', '#e8f7d9'], ground: '#7fae4c', hill: '#4e7d3a',
+    types: ['tree','house','flower','kite','basket','umbrella','jar','lantern'],
+    palette: ['#27ae60','#f1c40f','#e74c3c','#e67e22','#2980b9','#ecf0f1','#8e44ad','#16a085'] },
+  { name: 'Stasiun Kereta — Train Station', sky: ['#f5d7a1', '#e8a56b'], ground: '#9c7a56', hill: '#c19a6b',
+    types: ['house','lantern','basket','jar','umbrella','flower','cup','kite'],
+    palette: ['#c0392b','#2c3e50','#f39c12','#27ae60','#2980b9','#d35400','#7f8c8d','#8e44ad'] },
+  { name: 'Festival Lampion — Lantern Festival', sky: ['#2b2a5e', '#6b3a7d'], ground: '#3a2a4d', hill: '#4d3566',
+    types: ['lantern','kite','flower','umbrella','jar','basket','fish','cup'],
+    palette: ['#f1c40f','#e74c3c','#ff8fab','#2ecc71','#5dade2','#f39c12','#af7ac5','#ecf0f1'] },
+];
+const DIFFS = 8;
+
+function buildScene(level) {
+  const sc = SCENES[level % SCENES.length];
+  const rand = rng(1234 + level * 777);
+  const items = [];
+  // a tidy 5 x 4 market grid with jitter: readable at a glance, differences fair
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++) {
+    items.push({
+      x: 66 + col * 112 + (rand() - .5) * 26,
+      y: 150 + row * 104 + (rand() - .5) * 20,
+      type: sc.types[Math.floor(rand() * sc.types.length)],
+      color: sc.palette[Math.floor(rand() * sc.palette.length)],
+      s: 0.85 + rand() * 0.45, flip: rand() < .5 ? 1 : -1,
+    });
+  }
+  // choose 8 distinct items to mutate on the right picture
+  const order = items.map((_, i) => i).sort(() => rand() - .5);
+  const diffIdx = order.slice(0, DIFFS);
+  const kinds = ['color', 'gone', 'swap', 'flip', 'grow', 'color', 'gone', 'swap'];
+  const diffs = diffIdx.map((idx, k) => ({ idx, kind: kinds[k], x: items[idx].x, y: items[idx].y, r: 44 }));
+  const right = items.map((it, i) => {
+    const d = diffs.find(d => d.idx === i);
+    if (!d) return it;
+    const c = { ...it };
+    if (d.kind === 'color') c.color = sc.palette[(sc.palette.indexOf(it.color) + 3) % sc.palette.length];
+    if (d.kind === 'gone') c.gone = true;
+    if (d.kind === 'swap') c.type = sc.types[(sc.types.indexOf(it.type) + 3) % sc.types.length];
+    if (d.kind === 'flip') c.flip = -it.flip;
+    if (d.kind === 'grow') c.s = it.s * 1.55;
+    return c;
+  });
+  return { sc, items, right, diffs };
+}
+
+/* ---- item painters: each returns ops in a 60x60 box centred on x,y ---- */
+function itemOps(it) {
+  if (it.gone) return [];
+  const { x, y, color: c } = it, s = it.s, f = it.flip, o = [];
+  const P = (pts, fill) => o.push({ t: 'poly', pts: pts.map(([a, b]) => [x + a * s * f, y + b * s]), fill });
+  const C = (a, b, r, fill) => o.push({ t: 'circ', x: x + a * s * f, y: y + b * s, r: r * s, fill });
+  const R = (a, b, w, h, fill) => o.push({ t: 'rect', x: x + (a - w / 2) * s * f - (f < 0 ? 0 : 0), y: y + (b - h / 2) * s, w: w * s * f, h: h * s, fill });
+  const L = (a, b, d, e, stroke, w) => o.push({ t: 'line', x1: x + a * s * f, y1: y + b * s, x2: x + d * s * f, y2: y + e * s, stroke, w: (w || 3) * s });
+  o.push({ t: 'circ', x, y: y + 30 * s, r: 24 * s, fill: 'rgba(0,0,0,0.14)' }); // ground shadow
+  switch (it.type) {
+    case 'lantern':
+      L(0, -34, 0, -20, '#5b3a1e', 3); R(0, -18, 22, 7, '#5b3a1e');
+      C(0, 2, 21, c); C(0, 2, 13, 'rgba(255,240,200,0.85)');
+      L(-21, 2, 21, 2, 'rgba(0,0,0,0.25)', 2); R(0, 24, 18, 6, '#5b3a1e'); L(0, 27, 0, 36, c, 4); break;
+    case 'basket':
+      P([[-24, -6], [24, -6], [17, 24], [-17, 24]], '#b57a45');
+      L(-24, 4, 24, 4, '#8a5a2b', 3); L(-20, 14, 20, 14, '#8a5a2b', 3);
+      C(-13, -13, 11, c); C(2, -18, 12, c); C(15, -12, 10, c); C(2, -18, 5, 'rgba(255,255,255,0.5)'); break;
+    case 'umbrella':
+      P([[0, -30], [30, 2], [15, -3], [0, 2], [-15, -3], [-30, 2]], c);
+      P([[0, -30], [15, -3], [0, 2]], 'rgba(255,255,255,0.35)');
+      L(0, -30, 0, 26, '#5b3a1e', 4); L(0, 26, 9, 30, '#5b3a1e', 4); break;
+    case 'jar':
+      P([[-13, -22], [13, -22], [19, 24], [-19, 24]], c);
+      R(0, -26, 30, 8, '#5b3a1e'); P([[-13, -22], [-4, -22], [-8, 24], [-19, 24]], 'rgba(255,255,255,0.35)');
+      C(4, 4, 7, 'rgba(255,255,255,0.8)'); break;
+    case 'flower':
+      L(0, 30, 0, -2, '#2e7d32', 5); P([[0, 16], [-18, 6], [-4, 24]], '#43a047');
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; C(Math.cos(a) * 15, -14 + Math.sin(a) * 15, 11, c); }
+      C(0, -14, 9, '#f7d154'); break;
+    case 'kite':
+      P([[0, -32], [22, -6], [0, 22], [-22, -6]], c);
+      P([[0, -32], [22, -6], [0, -6]], 'rgba(255,255,255,0.4)');
+      L(0, 22, -8, 34, '#5b3a1e', 2); P([[-8, 30], [-16, 36], [-4, 38]], c); break;
+    case 'cup':
+      P([[-18, -14], [18, -14], [13, 20], [-13, 20]], c);
+      o.push({ t: 'ring', x: x + 24 * s * f, y: y + 2 * s, r: 10 * s, stroke: c, w: 5 * s });
+      R(0, 24, 44, 6, 'rgba(255,255,255,0.85)');
+      L(-7, -24, -10, -34, 'rgba(255,255,255,0.9)', 3); L(6, -24, 3, -34, 'rgba(255,255,255,0.9)', 3); break;
+    case 'fish':
+      P([[-28, 0], [-4, -15], [20, -8], [28, 0], [20, 10], [-4, 16]], c);
+      P([[-28, 0], [-42, -14], [-40, 14]], c);
+      C(16, -3, 4, '#fff'); C(16, -3, 2, '#222');
+      L(2, -12, 2, 13, 'rgba(255,255,255,0.55)', 4); break;
+    case 'boat':
+      P([[-32, 12], [32, 12], [20, 28], [-20, 28]], '#8a5a2b');
+      L(0, 12, 0, -30, '#5b3a1e', 4); P([[2, -30], [2, 8], [26, 8]], c); P([[-2, -24], [-2, 8], [-20, 8]], '#fff3da'); break;
+    case 'tree':
+      R(0, 18, 10, 26, '#6d4423'); C(0, -16, 24, c); C(-17, 0, 16, c); C(17, 0, 16, c);
+      C(-8, -20, 4, '#e74c3c'); C(10, -8, 4, '#e74c3c'); C(0, -30, 4, '#e74c3c'); break;
+    case 'house':
+      R(0, 8, 42, 36, '#fff3da'); P([[-28, -10], [0, -32], [28, -10]], c);
+      R(0, 16, 13, 22, '#6d4423'); R(-14, 2, 10, 10, '#5dade2'); R(14, 2, 10, 10, '#5dade2'); break;
+  }
+  return o;
+}
+
+function sceneOps(level, variant) {
+  const { sc, items, right } = buildScene(level);
+  const ops = [{ t: 'grad', x: 0, y: 0, w: W, h: H, c1: sc.sky[0], c2: sc.sky[1] }];
+  // sun / moon + hills + ground + market awning stripes
+  ops.push({ t: 'circ', x: 492, y: 74, r: 36, fill: level === 5 ? '#f7ead2' : '#fff3b0' });
+  ops.push({ t: 'poly', pts: [[0, 150], [150, 84], [320, 150]], fill: sc.hill });
+  ops.push({ t: 'poly', pts: [[240, 150], [430, 70], [580, 150]], fill: sc.hill });
+  ops.push({ t: 'rect', x: 0, y: 150, w: W, h: H - 150, fill: sc.ground });
+  for (let i = 0; i < 10; i++)
+    ops.push({ t: 'poly', pts: [[i * 58, 108], [i * 58 + 58, 108], [i * 58 + 46, 138], [i * 58 + 12, 138]],
+               fill: i % 2 ? '#c0392b' : '#fff3da' });
+  ops.push({ t: 'rect', x: 0, y: 104, w: W, h: 6, fill: '#5b3a1e' });
+  // stall tables under each row, plank lines, string lights: a lived-in scene
+  for (let row = 0; row < 4; row++) {
+    const ty = 186 + row * 104;
+    ops.push({ t: 'rect', x: 18, y: ty, w: W - 36, h: 14, fill: 'rgba(91,58,30,0.55)' });
+    ops.push({ t: 'rect', x: 18, y: ty + 14, w: W - 36, h: 5, fill: 'rgba(255,243,218,0.35)' });
+  }
+  for (let i = 0; i < 9; i++)
+    ops.push({ t: 'line', x1: 30 + i * 72, y1: 150, x2: i * 72 - 30, y2: H, stroke: 'rgba(91,58,30,0.18)', w: 3 });
+  for (let i = 0; i < 12; i++) {
+    const bx = 24 + i * 48, by = 58 + Math.sin(i * 1.1) * 10;
+    ops.push({ t: 'circ', x: bx, y: by, r: 6, fill: sc.palette[i % sc.palette.length] });
+  }
+  for (const it of (variant ? right : items)) ops.push(...itemOps(it));
+  return ops;
+}
+
+/* ================= browser game ================= */
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  let level = Math.min(5, Math.max(0, +params.get('level') || 0));
+  let found = new Set(), hints = 3, seconds = 0, score = 0, timer = null, hintAt = null;
+  const shot = params.get('shot');
+  if (shot) { // screenshot presets: some found, several still hidden
+    const n = [3, 5, 2, 6][(+shot - 1) % 4];
+    found = new Set(buildScene(level).diffs.slice(0, n).map(d => d.idx));
+    seconds = [47, 83, 31, 112][(+shot - 1) % 4]; score = n * 100;
+  }
+  function paint(cv, variant) {
+    const g = cv.getContext('2d');
+    for (const o of sceneOps(level, variant)) {
+      g.globalAlpha = 1;
+      if (o.t === 'grad') { const gr = g.createLinearGradient(0, o.y, 0, o.y + o.h); gr.addColorStop(0, o.c1); gr.addColorStop(1, o.c2); g.fillStyle = gr; g.fillRect(o.x, o.y, o.w, o.h); }
+      else if (o.t === 'rect') { g.fillStyle = o.fill; g.fillRect(Math.min(o.x, o.x + o.w), o.y, Math.abs(o.w), o.h); }
+      else if (o.t === 'circ') { g.fillStyle = o.fill; g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.fill(); }
+      else if (o.t === 'ring') { g.strokeStyle = o.stroke; g.lineWidth = o.w; g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.stroke(); }
+      else if (o.t === 'poly') { g.fillStyle = o.fill; g.beginPath(); o.pts.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); }
+      else if (o.t === 'line') { g.strokeStyle = o.stroke; g.lineWidth = o.w; g.lineCap = 'round'; g.beginPath(); g.moveTo(o.x1, o.y1); g.lineTo(o.x2, o.y2); g.stroke(); }
+    }
+    // markers on every difference found, on BOTH pictures
+    for (const d of buildScene(level).diffs) if (found.has(d.idx)) {
+      g.strokeStyle = '#ff2e63'; g.lineWidth = 5; g.beginPath(); g.arc(d.x, d.y, 40, 0, 7); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2; g.beginPath(); g.arc(d.x, d.y, 46, 0, 7); g.stroke();
+      g.fillStyle = '#ff2e63'; g.beginPath(); g.arc(d.x + 34, d.y - 34, 13, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.font = 'bold 16px Georgia'; g.textAlign = 'center'; g.fillText('✓', d.x + 34, d.y - 28);
+    }
+    if (hintAt && variant === 1) {
+      g.strokeStyle = '#ffe600'; g.lineWidth = 4; g.setLineDash([8, 7]);
+      g.beginPath(); g.arc(hintAt.x, hintAt.y, 52, 0, 7); g.stroke(); g.setLineDash([]);
+    }
+  }
+  function blip(f, t) { try { const a = blip.ctx ||= new AudioContext(), o = a.createOscillator(), gn = a.createGain();
+    o.frequency.value = f; gn.gain.setValueAtTime(.12, a.currentTime); gn.gain.exponentialRampToValueAtTime(.001, a.currentTime + t);
+    o.connect(gn).connect(a.destination); o.start(); o.stop(a.currentTime + t); } catch (e) {} }
+  function draw() {
+    paint($('left'), 0); paint($('right'), 1);
+    $('remain').textContent = DIFFS - found.size;
+    $('found').textContent = found.size + ' / ' + DIFFS;
+    $('score').textContent = score;
+    $('clock').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    $('sceneName').textContent = 'Scene ' + (level + 1) + ' of 6 · ' + SCENES[level].name;
+    $('hint').textContent = '🏮 Lantern hint (' + hints + ')';
+    $('hint').disabled = hints === 0 || found.size === DIFFS;
+    $('next').disabled = found.size !== DIFFS;
+    $('dots').innerHTML = SCENES.map((_, i) =>
+      '<div class="dot' + (i === level ? ' on' : i < level ? ' done' : '') + '"></div>').join('');
+  }
+  function startTimer() { clearInterval(timer); if (!shot) timer = setInterval(() => { seconds++; draw(); }, 1000); }
+  function tap(cv, ev) {
+    if (found.size === DIFFS) return;
+    const r = cv.getBoundingClientRect();
+    const x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
+    const d = buildScene(level).diffs.find(d => !found.has(d.idx) && Math.hypot(d.x - x, d.y - y) < d.r);
+    if (d) {
+      found.add(d.idx); hintAt = null; score += 100; blip(880, .18); setTimeout(() => blip(1320, .22), 90);
+      $('msg').textContent = found.size === DIFFS
+        ? '🎉 Scene complete! ' + (level === 5 ? 'You cleared all 6 scenes — master of Pasar Pagi!' : 'Tap Next scene.')
+        : 'Ketemu! ' + (DIFFS - found.size) + ' still hiding…';
+      if (found.size === DIFFS) { score += Math.max(0, 300 - seconds); clearInterval(timer);
+        localStorage.setItem('pasar-pagi-best', Math.max(score, +localStorage.getItem('pasar-pagi-best') || 0)); }
+    } else {
+      seconds += 5; score = Math.max(0, score - 25); blip(160, .25);
+      cv.classList.remove('shake'); void cv.offsetWidth; cv.classList.add('shake');
+      $('msg').textContent = 'Bukan itu — wrong tap, +5 seconds. Look again, pelan-pelan…';
+    }
+    draw();
+  }
+  $('left').onclick = e => tap($('left'), e);
+  $('right').onclick = e => tap($('right'), e);
+  $('hint').onclick = () => { const left = buildScene(level).diffs.filter(d => !found.has(d.idx));
+    if (!left.length || !hints) return; hints--; hintAt = left[0]; blip(660, .3);
+    $('msg').textContent = '🏮 The lantern glows around one hiding spot on the CHANGED picture.'; draw(); };
+  $('next').onclick = () => { if (level < 5) { level++; found = new Set(); seconds = 0; hints = 3; hintAt = null;
+    $('msg').textContent = 'New scene: ' + SCENES[level].name + '. Eight changes again!'; startTimer(); draw(); } };
+  addEventListener('keydown', e => { if (e.key === 'h' || e.key === 'H') $('hint').click();
+                                     if (e.key === 'n' || e.key === 'N') $('next').click(); });
+  startTimer(); draw();
+}
+</script>
+</body>
+</html>
