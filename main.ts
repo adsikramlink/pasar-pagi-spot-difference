@@ -1,24 +1,14 @@
-// PASAR PAGI — spot the difference, handed in for the make.fun bounty
-// "Make the best spot the difference game"
-// (best-spot-the-difference-game-20261215-0400).
-//
-// The playable game is game/index.html: one self-contained canvas page,
-// no network requests, no libraries, no external assets. Six Indonesian
-// scenes (morning market, coffee stall, dusk harbour, rice fields, train
-// station, lantern festival), each with two near-identical pictures and
-// 8 differences to hunt. This program stages game/ and screenshots/ into
-// the output directory and asks the vendored make.fun library to write
-// the dossier the judge reads.
-//
-//   node main.ts                          writes to /output (the grader)
-//   MAKEFUN_OUTPUT_DIR=out node main.ts   writes to ./out (a local dry run)
-//
-// Node 22 standard library only; nothing to install.
+// PASAR PAGI — a spot-the-difference game across six Indonesian scenes.
+// This entrypoint hands the game in: it copies game/ and screenshots/ from
+// beside this file to the output directory and writes dossier.json there
+// with the vendored make.fun library, under the scorer's caps.
+// Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
+//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildDossier } from './vendor/makefun-game.ts';
+import { buildDossier, type DossierCaps } from './vendor/makefun-game.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
@@ -30,7 +20,7 @@ if (existsSync(join(here, 'screenshots'))) {
   cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 }
 
-const caps = {
+const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
@@ -38,10 +28,5 @@ const caps = {
   game_path_max_bytes: 1000,
 };
 
-const dossier = buildDossier(out, caps);
-writeFileSync(join(out, 'dossier.json'), dossier);
-const shots = readdirSync(join(out, 'screenshots')).filter((n) => !n.startsWith('.')).sort();
-console.log(`PASAR PAGI staged in ${out}`);
-console.log(`  game/index.html  ${statSync(join(out, 'game', 'index.html')).size} bytes, self-contained, offline`);
-console.log(`  screenshots      ${shots.join(', ')}`);
-console.log(`  dossier.json     ${Buffer.byteLength(dossier)} bytes`);
+writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
+console.log('PASAR PAGI handed in: game/, screenshots/ and dossier.json written to ' + out);

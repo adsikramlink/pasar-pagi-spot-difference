@@ -6,290 +6,669 @@
 <title>PASAR PAGI — Spot the Difference</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Georgia, 'Times New Roman', serif; background: #1d130b; color: #f7ead2;
-         min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 14px; }
-  header { width: 1180px; max-width: 98vw; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-  h1 { font-size: 40px; letter-spacing: 3px; color: #ffcf6e; text-shadow: 0 3px 0 #7a3b12; }
-  h1 small { display: block; font-size: 15px; letter-spacing: 1px; color: #e8b98a; text-shadow: none; margin-top: 2px; }
-  .hud { display: flex; gap: 10px; align-items: stretch; }
-  .stat { background: #33200f; border: 2px solid #8a5a2b; border-radius: 12px; padding: 6px 16px; text-align: center; min-width: 108px; }
-  .stat b { display: block; font-size: 26px; color: #ffe9b8; line-height: 1.1; }
-  .stat span { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #d9a86c; }
-  .stat.remain { background: #5c2e0e; border-color: #ffcf6e; }
-  .stat.remain b { color: #ffcf6e; font-size: 32px; }
-  #stage { width: 1180px; max-width: 98vw; margin-top: 12px; display: flex; gap: 14px; }
-  .panel { flex: 1; position: relative; }
-  .panel label { position: absolute; top: 8px; left: 10px; z-index: 3; background: rgba(29,19,11,.82);
-                 padding: 3px 12px; border-radius: 20px; font-size: 13px; letter-spacing: 2px; color: #ffcf6e; }
-  canvas { width: 100%; display: block; border-radius: 14px; border: 3px solid #8a5a2b; cursor: crosshair; background: #f6d9a8; }
-  canvas.shake { animation: shake .35s; }
-  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-  #bar { width: 1180px; max-width: 98vw; margin-top: 12px; display: flex; align-items: center; gap: 12px; }
-  button { font-family: inherit; font-size: 16px; font-weight: bold; letter-spacing: 1px; cursor: pointer;
-           background: #b3541e; color: #fff3da; border: 2px solid #ffcf6e; border-radius: 12px; padding: 10px 22px; }
-  button:hover { background: #cf6626; }
-  button:disabled { opacity: .45; cursor: default; }
-  #msg { flex: 1; font-size: 18px; color: #ffe9b8; }
-  .dots { display: flex; gap: 7px; }
-  .dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #8a5a2b; background: #33200f; }
-  .dot.on { background: #ffcf6e; } .dot.done { background: #7fae4c; border-color: #b7dd8e; }
-  footer { margin-top: 10px; font-size: 13px; color: #c99a63; letter-spacing: 1px; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #ffe3ae 0%, #f7b267 42%, #b84a39 100%);
+    color: #3a1f14; min-height: 100vh; padding: 14px 10px 22px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 44px; letter-spacing: 2px; color: #fff7e6; text-shadow: 0 3px 0 #8c3b2e, 0 6px 14px rgba(90,30,10,.45); }
+  h1 .sun { color: #ffd23f; }
+  .tag { color: #fff1d6; font-weight: 700; font-size: 16px; text-shadow: 0 1px 3px rgba(90,30,10,.6); }
+  .hud {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; margin: 12px 0;
+  }
+  .card {
+    background: rgba(255,250,238,.94); border: 3px solid #8c3b2e; border-radius: 14px;
+    padding: 8px 14px; box-shadow: 0 4px 0 rgba(140,59,46,.55); min-width: 118px; text-align: center;
+  }
+  .card .lab { font-size: 11px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #a0522d; }
+  .card .val { font-size: 26px; font-weight: 900; line-height: 1.1; }
+  .card.remain { background: #8c3b2e; color: #fff7e6; }
+  .card.remain .lab { color: #ffd9a0; }
+  .card.remain .val { font-size: 34px; color: #ffd23f; }
+  .pips { display: flex; gap: 5px; justify-content: center; margin-top: 5px; }
+  .pip { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #8c3b2e; background: #fff; }
+  .pip.on { background: #2e933c; border-color: #1d6628; }
+  button {
+    font: inherit; font-weight: 900; cursor: pointer; border-radius: 14px;
+    border: 3px solid #8c3b2e; background: #ffd23f; color: #5b2a12;
+    padding: 10px 18px; font-size: 16px; box-shadow: 0 4px 0 rgba(140,59,46,.7);
+  }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(140,59,46,.7); }
+  button.ghost { background: #fff7e6; }
+  .boards { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .board { background: #fff7e6; border: 4px solid #8c3b2e; border-radius: 16px; padding: 8px; box-shadow: 0 8px 22px rgba(90,30,10,.35); }
+  .board .cap { font-weight: 900; letter-spacing: 1.4px; font-size: 13px; text-transform: uppercase; color: #8c3b2e; padding: 2px 4px 6px; display:flex; justify-content:space-between;}
+  canvas { display: block; border-radius: 10px; cursor: crosshair; width: 576px; height: 432px; }
+  .shake { animation: shake .32s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  #toast {
+    min-height: 30px; text-align: center; font-size: 19px; font-weight: 900; color: #fff7e6;
+    text-shadow: 0 2px 4px rgba(90,30,10,.65); margin: 10px 0 2px;
+  }
+  .scene-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .scene-tabs button { padding: 7px 13px; font-size: 14px; background: rgba(255,247,230,.9); }
+  .scene-tabs button.cur { background: #2e933c; color: #fff; border-color: #1d6628; }
+  .scene-tabs button.done::after { content: " ✓"; }
+  .help { color: #fff1d6; font-weight: 700; margin-top: 10px; font-size: 14.5px; text-shadow: 0 1px 3px rgba(90,30,10,.6); }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(58,22,10,.62); display: none;
+    align-items: center; justify-content: center; z-index: 9;
+  }
+  .overlay.show { display: flex; }
+  .panel {
+    background: #fff7e6; border: 4px solid #8c3b2e; border-radius: 20px; padding: 30px 40px;
+    text-align: center; box-shadow: 0 16px 44px rgba(0,0,0,.4); max-width: 560px;
+  }
+  .panel h2 { font-size: 34px; margin-bottom: 8px; color: #8c3b2e; }
+  .panel p { font-size: 18px; font-weight: 700; margin: 6px 0 16px; line-height: 1.45; }
+  .panel .big { font-size: 44px; font-weight: 900; color: #2e933c; }
 </style>
 </head>
 <body>
-<header>
-  <h1>PASAR PAGI<small id="sceneName">Spot the difference in the morning market</small></h1>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>PASAR <span class="sun">PAGI</span></h1>
+      <div class="tag">Hunt 8 sneaky changes in every Indonesian scene — 6 scenes, 48 differences!</div>
+    </div>
+    <div class="scene-tabs" id="tabs"></div>
+  </header>
+
   <div class="hud">
-    <div class="stat remain"><b id="remain">8</b><span>still hidden</span></div>
-    <div class="stat"><b id="found">0 / 8</b><span>found</span></div>
-    <div class="stat"><b id="clock">0:00</b><span>time</span></div>
-    <div class="stat"><b id="score">0</b><span>score</span></div>
+    <div class="card"><div class="lab">Scene</div><div class="val" id="sceneName">—</div></div>
+    <div class="card remain"><div class="lab">Differences left</div><div class="val" id="remain">8</div></div>
+    <div class="card"><div class="lab">Found</div><div class="pips" id="pips"></div><div class="val" id="found" style="font-size:17px">0 / 8</div></div>
+    <div class="card"><div class="lab">Score</div><div class="val" id="score">0</div></div>
+    <div class="card"><div class="lab">Time</div><div class="val" id="time">0:00</div></div>
+    <div class="card"><div class="lab">Lantern hints</div><div class="val" id="hints">🏮🏮🏮</div></div>
+    <button id="hintBtn" title="Lantern hint (H)">🏮 Hint</button>
+    <button id="restartBtn" class="ghost" title="Restart this scene (R)">↻ Restart scene</button>
   </div>
-</header>
-<div id="stage">
-  <div class="panel"><label>ORIGINAL</label><canvas id="left" width="580" height="560"></canvas></div>
-  <div class="panel"><label>CHANGED</label><canvas id="right" width="580" height="560"></canvas></div>
+
+  <div class="boards">
+    <div class="board" id="boardA"><div class="cap"><span>Original</span><span id="capA"></span></div><canvas id="cvA" width="576" height="432"></canvas></div>
+    <div class="board" id="boardB"><div class="cap"><span>Changed</span><span id="capB"></span></div><canvas id="cvB" width="576" height="432"></canvas></div>
+  </div>
+
+  <div id="toast">Click a difference on either picture. Wrong taps cost 5 seconds and 50 points!</div>
+  <div class="help">🖱 Click either picture &nbsp;·&nbsp; <b>H</b> lantern hint (−30) &nbsp;·&nbsp; <b>R</b> restart scene &nbsp;·&nbsp; <b>1–6</b> jump to a scene &nbsp;·&nbsp; Find all 8 to unlock the next scene. Finish all 6 for the Golden Basket!</div>
 </div>
-<div id="bar">
-  <button id="hint">🏮 Lantern hint (3)</button>
-  <div id="msg">Two pictures, eight sneaky changes. Click a difference in either picture!</div>
-  <div class="dots" id="dots"></div>
-  <button id="next" disabled>Next scene →</button>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2 id="ovTitle">Scene complete!</h2>
+    <p id="ovText"></p>
+    <div class="big" id="ovScore"></div>
+    <p id="ovSub"></p>
+    <button id="ovBtn">Next scene →</button>
+  </div>
 </div>
-<footer>6 Indonesian scenes · 48 differences · wrong tap −5s · keys: H hint, N next · best score saved on this device</footer>
 
 <script>
-'use strict';
-/* ================= PASAR PAGI — scene engine =================
-   Every scene is a list of drawing ops built by buildScene().
-   The browser paints the ops on canvas; the screenshot tool runs
-   the same builder in Node and paints the same ops, so the handed-in
-   screenshots are real renders of this code. */
-const W = 580, H = 560;
-function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+"use strict";
+const W = 576, H = 432;
+const cvA = document.getElementById('cvA'), cvB = document.getElementById('cvB');
+const ctxA = cvA.getContext('2d'), ctxB = cvB.getContext('2d');
 
+/* ---------- tiny drawing helpers (all art is code, no images) ---------- */
+function sky(g, top, bot) {
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, top); gr.addColorStop(1, bot);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+function rect(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
+function circ(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+function ell(g, x, y, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }
+function tri(g, x1, y1, x2, y2, x3, y3, c) {
+  g.fillStyle = c; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.closePath(); g.fill();
+}
+function line(g, x1, y1, x2, y2, c, w) {
+  g.strokeStyle = c; g.lineWidth = w || 3; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+}
+function sun(g, x, y, r) {
+  circ(g, x, y, r + 13, 'rgba(255,210,63,.35)');
+  circ(g, x, y, r, '#ffd23f'); circ(g, x, y, r - 7, '#ffe27a');
+}
+function cloud(g, x, y, s, c) {
+  c = c || 'rgba(255,255,255,.92)';
+  ell(g, x, y, 34 * s, 15 * s, c); ell(g, x - 24 * s, y + 5 * s, 24 * s, 12 * s, c);
+  ell(g, x + 26 * s, y + 5 * s, 26 * s, 12 * s, c);
+}
+function bird(g, x, y, s, c) {
+  g.strokeStyle = c || '#3a2a3a'; g.lineWidth = 2.6; g.lineCap = 'round';
+  g.beginPath(); g.arc(x - 7 * s, y, 7 * s, 3.5, 5.9); g.stroke();
+  g.beginPath(); g.arc(x + 7 * s, y, 7 * s, 3.5, 5.9); g.stroke();
+}
+function tree(g, x, y, s, leaf) {
+  rect(g, x - 5 * s, y - 46 * s, 10 * s, 46 * s, '#6b4226');
+  circ(g, x, y - 72 * s, 34 * s, leaf); circ(g, x - 26 * s, y - 52 * s, 24 * s, leaf);
+  circ(g, x + 26 * s, y - 52 * s, 24 * s, leaf);
+}
+function palm(g, x, y, s, lean) {
+  g.strokeStyle = '#7a5230'; g.lineWidth = 8 * s; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 12 * lean * s, y - 55 * s, x + 30 * lean * s, y - 92 * s); g.stroke();
+  const tx = x + 30 * lean * s, ty = y - 92 * s;
+  g.strokeStyle = '#2e933c'; g.lineWidth = 5 * s;
+  for (const a of [-2.7, -2.1, -1.5, -0.9, -0.3]) {
+    g.beginPath(); g.moveTo(tx, ty);
+    g.quadraticCurveTo(tx + Math.cos(a) * 42 * s, ty + Math.sin(a) * 42 * s - 8 * s,
+                       tx + Math.cos(a) * 62 * s, ty + Math.sin(a) * 62 * s + 16 * s);
+    g.stroke();
+  }
+  circ(g, tx - 6 * s, ty + 6 * s, 6 * s, '#8a5a2b'); circ(g, tx + 7 * s, ty + 7 * s, 6 * s, '#8a5a2b');
+}
+function person(g, x, y, s, shirt, skin, hat) {
+  circ(g, x, y - 52 * s, 11 * s, skin || '#c98a5a');
+  if (hat) { ell(g, x, y - 60 * s, 20 * s, 6 * s, hat); rect(g, x - 11 * s, y - 72 * s, 22 * s, 12 * s, hat); }
+  rect(g, x - 11 * s, y - 42 * s, 22 * s, 30 * s, shirt);
+  line(g, x - 11 * s, y - 36 * s, x - 22 * s, y - 14 * s, shirt, 7 * s);
+  line(g, x + 11 * s, y - 36 * s, x + 22 * s, y - 14 * s, shirt, 7 * s);
+  line(g, x - 6 * s, y - 12 * s, x - 8 * s, y, '#3a3a55', 8 * s);
+  line(g, x + 6 * s, y - 12 * s, x + 9 * s, y, '#3a3a55', 8 * s);
+}
+function basket(g, x, y, s, fill) {
+  tri(g, x - 24 * s, y - 20 * s, x + 24 * s, y - 20 * s, x + 16 * s, y, '#b07a3f');
+  tri(g, x - 24 * s, y - 20 * s, x - 16 * s, y, x + 16 * s, y, '#96652f');
+  for (let i = -2; i <= 2; i++) circ(g, x + i * 9 * s, y - 22 * s, 7 * s, fill);
+}
+function lantern(g, x, y, s, c) {
+  line(g, x, y - 34 * s, x, y - 14 * s, '#5b2a12', 2.5);
+  ell(g, x, y, 15 * s, 18 * s, c);
+  ell(g, x, y, 8 * s, 18 * s, 'rgba(255,255,255,.35)');
+  rect(g, x - 7 * s, y - 20 * s, 14 * s, 5 * s, '#5b2a12');
+  rect(g, x - 7 * s, y + 15 * s, 14 * s, 5 * s, '#5b2a12');
+  line(g, x, y + 20 * s, x, y + 32 * s, '#d64541', 3);
+}
+function cat(g, x, y, s, c) {
+  ell(g, x, y - 10 * s, 20 * s, 12 * s, c);
+  circ(g, x + 18 * s, y - 20 * s, 10 * s, c);
+  tri(g, x + 11 * s, y - 27 * s, x + 15 * s, y - 37 * s, x + 19 * s, y - 27 * s, c);
+  tri(g, x + 20 * s, y - 27 * s, x + 25 * s, y - 37 * s, x + 27 * s, y - 26 * s, c);
+  g.strokeStyle = c; g.lineWidth = 5 * s; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x - 18 * s, y - 14 * s);
+  g.quadraticCurveTo(x - 34 * s, y - 26 * s, x - 30 * s, y - 42 * s); g.stroke();
+  circ(g, x + 21 * s, y - 21 * s, 1.8 * s, '#222');
+}
+function stall(g, x, y, w, roof, body) {
+  rect(g, x, y - 74, w, 74, body);
+  rect(g, x + 8, y - 62, w - 16, 34, 'rgba(0,0,0,.16)');
+  for (let i = 0; i < 6; i++) {
+    const sx = x - 8 + i * ((w + 16) / 6);
+    tri(g, sx, y - 74, sx + (w + 16) / 6, y - 74, sx + (w + 16) / 12, y - 108, i % 2 ? '#fff7e6' : roof);
+  }
+  rect(g, x - 4, y - 30, w + 8, 9, '#8a5a2b');
+}
+/* ---------- the six scenes ----------
+   Each painter draws the ORIGINAL when v=false and the CHANGED picture when
+   v=true. The eight `d(...)` branches are the eight differences; their
+   centres and radii live in `spots` for click testing. */
 const SCENES = [
-  { name: 'Pasar Pagi — Morning Market', sky: ['#ffd98e', '#ffb26b'], ground: '#c97b3f', hill: '#e09a52',
-    types: ['lantern','basket','umbrella','jar','flower','kite','cup','fish'],
-    palette: ['#c0392b','#e67e22','#f1c40f','#27ae60','#2980b9','#8e44ad','#d35400','#16a085'] },
-  { name: 'Warung Kopi — Coffee Stall', sky: ['#f7c873', '#e88f4a'], ground: '#8a5a33', hill: '#b57a45',
-    types: ['cup','jar','lantern','flower','basket','umbrella','kite','fish'],
-    palette: ['#6f4e37','#c0392b','#e67e22','#f39c12','#27ae60','#7d3c98','#2980b9','#d35400'] },
-  { name: 'Pelabuhan Senja — Dusk Harbour', sky: ['#ff9e6b', '#c65d7b'], ground: '#3d6e8f', hill: '#7a4a6b',
-    types: ['boat','fish','lantern','kite','basket','umbrella','flower','jar'],
-    palette: ['#f1c40f','#e74c3c','#ecf0f1','#2ecc71','#3498db','#e67e22','#9b59b6','#f39c12'] },
-  { name: 'Sawah & Gunung — Rice Fields', sky: ['#aee3f5', '#e8f7d9'], ground: '#7fae4c', hill: '#4e7d3a',
-    types: ['tree','house','flower','kite','basket','umbrella','jar','lantern'],
-    palette: ['#27ae60','#f1c40f','#e74c3c','#e67e22','#2980b9','#ecf0f1','#8e44ad','#16a085'] },
-  { name: 'Stasiun Kereta — Train Station', sky: ['#f5d7a1', '#e8a56b'], ground: '#9c7a56', hill: '#c19a6b',
-    types: ['house','lantern','basket','jar','umbrella','flower','cup','kite'],
-    palette: ['#c0392b','#2c3e50','#f39c12','#27ae60','#2980b9','#d35400','#7f8c8d','#8e44ad'] },
-  { name: 'Festival Lampion — Lantern Festival', sky: ['#2b2a5e', '#6b3a7d'], ground: '#3a2a4d', hill: '#4d3566',
-    types: ['lantern','kite','flower','umbrella','jar','basket','fish','cup'],
-    palette: ['#f1c40f','#e74c3c','#ff8fab','#2ecc71','#5dade2','#f39c12','#af7ac5','#ecf0f1'] },
+{
+  name: 'Pasar Pagi', sub: 'morning market',
+  spots: [
+    [86, 62, 34, 'the sun grew a face'], [452, 74, 36, 'a cloud vanished'],
+    [150, 150, 40, 'the awning changed colour'], [392, 138, 34, 'a lantern turned green'],
+    [262, 300, 36, 'the oranges became chillies'], [96, 352, 38, 'the cat changed colour'],
+    [486, 330, 40, 'the seller lost her hat'], [330, 392, 38, 'a basket of mangoes appeared'],
+  ],
+  paint(g, v) {
+    sky(g, '#8fd0f2', '#ffe9bf');
+    sun(g, 86, 62, 30);
+    if (v) { circ(g, 76, 56, 3.4, '#8c5a12'); circ(g, 96, 56, 3.4, '#8c5a12');
+             g.strokeStyle = '#8c5a12'; g.lineWidth = 3; g.beginPath(); g.arc(86, 64, 11, 0.3, 2.8); g.stroke(); }
+    cloud(g, 250, 56, 1); if (!v) cloud(g, 452, 74, 1.15);
+    bird(g, 340, 44, 1); bird(g, 382, 62, 0.8);
+    rect(g, 0, 318, W, H - 318, '#d9a05b'); rect(g, 0, 318, W, 10, '#c08a45');
+    stall(g, 44, 322, 212, v ? '#2e7fb8' : '#d64541', '#f2d5a0');
+    stall(g, 330, 322, 202, '#2e933c', '#f7e3b8');
+    lantern(g, 300, 150, 1, '#ffb703');
+    lantern(g, 392, 138, 1, v ? '#37b24d' : '#e4572e');
+    basket(g, 110, 318, 1.1, '#e4572e'); basket(g, 196, 318, 1.1, '#7bc950');
+    basket(g, 262, 300, 1.15, v ? '#d62828' : '#ff8c1a');
+    basket(g, 420, 318, 1.1, '#ffd23f');
+    if (v) basket(g, 330, 392, 1.25, '#ffb703'); else basket(g, 330, 392, 1.25, '#c8b8a2');
+    person(g, 486, 392, 1.15, '#7b2d8b', '#c98a5a', v ? null : '#ffd23f');
+    person(g, 160, 396, 1.1, '#1d7a8c', '#a9713f', '#e4572e');
+    cat(g, 96, 352, 1.05, v ? '#f2f2f2' : '#3a3a3a');
+    tree(g, 548, 330, 0.9, '#3f9e4d');
+  },
+},
+{
+  name: 'Warung Kopi', sub: 'coffee stall',
+  spots: [
+    [120, 92, 38, 'the sign lost a cup'], [300, 66, 34, 'the moon replaced a cloud'],
+    [470, 120, 36, 'a lantern turned blue'], [180, 238, 36, 'the kettle changed colour'],
+    [356, 262, 38, 'a stool vanished'], [92, 344, 38, 'the cat is awake now'],
+    [452, 356, 40, 'the barista got a cap'], [262, 384, 38, 'the bananas became oranges'],
+  ],
+  paint(g, v) {
+    sky(g, '#2b3a67', '#f2a65a');
+    if (v) { circ(g, 300, 66, 26, '#f7ead1'); circ(g, 288, 58, 22, '#3d4a7a'); }
+    else cloud(g, 300, 66, 1.1, 'rgba(255,220,190,.9)');
+    cloud(g, 90, 48, 0.9, 'rgba(255,220,190,.75)'); cloud(g, 500, 52, 1, 'rgba(255,220,190,.8)');
+    rect(g, 0, 336, W, H - 336, '#6b4a35'); rect(g, 0, 336, W, 8, '#573b2a');
+    rect(g, 60, 150, 456, 190, '#8a5a3b');
+    tri(g, 36, 152, 540, 152, 288, 84, '#5b3a24');
+    rect(g, 84, 66, 150, 52, '#fff7e6'); rect(g, 84, 66, 150, 52, 'rgba(0,0,0,0)');
+    g.fillStyle = '#8c3b2e'; g.font = '900 30px Trebuchet MS, sans-serif';
+    g.fillText('KOPI', 104, 102);
+    if (!v) { rect(g, 188, 82, 26, 18, '#1d7a8c'); g.strokeStyle = '#1d7a8c'; g.lineWidth = 4;
+              g.beginPath(); g.arc(220, 91, 8, -1.2, 1.2); g.stroke(); }
+    lantern(g, 470, 120, 1.1, v ? '#3a86ff' : '#e4572e');
+    lantern(g, 120, 196, 0.95, '#ffb703');
+    rect(g, 96, 268, 384, 16, '#5b3a24'); rect(g, 110, 284, 18, 58, '#4a2f1e'); rect(g, 448, 284, 18, 58, '#4a2f1e');
+    ell(g, 180, 252, 30, 24, v ? '#d62828' : '#9aa5b1');
+    rect(g, 168, 218, 24, 14, v ? '#a4161a' : '#6c757d');
+    line(g, 206, 244, 230, 232, v ? '#a4161a' : '#6c757d', 7);
+    for (const x of [252, 300, 404]) { rect(g, x, 244, 30, 22, '#fff7e6'); rect(g, x + 3, 247, 24, 7, '#5b3a24'); }
+    if (!v) { rect(g, 336, 300, 42, 12, '#b07a3f'); rect(g, 344, 312, 8, 34, '#8a5a2b'); rect(g, 362, 312, 8, 34, '#8a5a2b'); }
+    rect(g, 150, 300, 42, 12, '#b07a3f'); rect(g, 158, 312, 8, 34, '#8a5a2b'); rect(g, 176, 312, 8, 34, '#8a5a2b');
+    basket(g, 262, 384, 1.2, v ? '#ff8c1a' : '#ffd23f');
+    person(g, 452, 404, 1.2, '#e4572e', '#c98a5a', v ? '#1d7a8c' : null);
+    if (v) cat(g, 92, 344, 1.05, '#e8a04c');
+    else { ell(g, 92, 336, 30, 13, '#e8a04c'); circ(g, 118, 330, 11, '#e8a04c');
+           tri(g, 110, 322, 114, 312, 118, 322, '#e8a04c'); }
+  },
+},
+{
+  name: 'Sawah Hijau', sub: 'rice terraces',
+  spots: [
+    [500, 60, 36, 'a second sun appeared'], [150, 84, 38, 'the volcano got snow'],
+    [330, 130, 34, 'a kite appeared'], [96, 236, 38, 'the scarecrow lost its hat'],
+    [250, 286, 36, 'a duck turned pink'], [430, 262, 38, 'the hut roof changed colour'],
+    [170, 378, 38, 'a buffalo appeared'], [470, 386, 38, 'the farmer changed shirts'],
+  ],
+  paint(g, v) {
+    sky(g, '#7ec8e3', '#e8f7d9');
+    sun(g, 70, 58, 26); if (v) sun(g, 500, 60, 20);
+    cloud(g, 280, 52, 1); cloud(g, 440, 96, 0.85);
+    tri(g, 40, 250, 150, 84, 268, 250, '#5b7a8c');
+    tri(g, 118, 132, 150, 84, 184, 132, v ? '#ffffff' : '#7d99a8');
+    tri(g, 300, 250, 420, 140, 540, 250, '#6b8f71');
+    for (let i = 0; i < 4; i++) {
+      const y = 248 + i * 46;
+      rect(g, 0, y, W, 46, ['#8fd14f', '#76c442', '#5fb336', '#4a9e2c'][i]);
+      rect(g, 0, y, W, 7, '#cdeac0');
+      for (let x = 14 + i * 22; x < W; x += 46) line(g, x, y + 34, x + 5, y + 16, '#2e7d32', 3);
+    }
+    if (v) { tri(g, 330, 108, 356, 132, 330, 156, '#d62828'); tri(g, 330, 108, 304, 132, 330, 156, '#ffd23f');
+             line(g, 330, 156, 306, 212, '#555', 2); }
+    line(g, 96, 292, 96, 206, '#8a5a2b', 7); line(g, 62, 232, 130, 232, '#8a5a2b', 6);
+    circ(g, 96, 196, 15, '#e8c87a');
+    if (!v) { ell(g, 96, 184, 26, 7, '#d9a05b'); rect(g, 82, 168, 28, 16, '#d9a05b'); }
+    rect(g, 78, 214, 36, 40, '#3a86ff');
+    ell(g, 250, 286, 26, 15, v ? '#ff8fab' : '#ffffff'); circ(g, 272, 274, 10, v ? '#ff8fab' : '#ffffff');
+    tri(g, 280, 274, 294, 278, 280, 282, '#ff8c1a');
+    rect(g, 398, 262, 66, 52, '#b07a3f');
+    tri(g, 388, 264, 474, 264, 431, 222, v ? '#d62828' : '#8a5a2b');
+    if (v) { ell(g, 170, 368, 44, 26, '#6b4a35'); circ(g, 212, 352, 17, '#6b4a35');
+             g.strokeStyle = '#e8dcc3'; g.lineWidth = 6; g.beginPath(); g.arc(212, 344, 22, 3.4, 6.0); g.stroke();
+             for (const x of [140, 162, 186, 200]) rect(g, x, 386, 9, 26, '#573b2a'); }
+    else basket(g, 170, 392, 1.2, '#ffd23f');
+    person(g, 470, 424, 1.15, v ? '#d62828' : '#2e933c', '#a9713f', '#e8c87a');
+    palm(g, 36, 340, 0.85, 1);
+  },
+},
+{
+  name: 'Pelabuhan', sub: 'harbour at dawn',
+  spots: [
+    [88, 70, 36, 'the lighthouse light turned on'], [300, 56, 34, 'a gull vanished'],
+    [470, 96, 38, 'the big sail changed colour'], [170, 252, 40, 'the boat got a stripe'],
+    [356, 300, 38, 'a fish jumped out'], [96, 372, 38, 'the crates became barrels'],
+    [486, 368, 40, 'the fisher got a yellow raincoat'], [268, 392, 38, 'the net caught a starfish'],
+  ],
+  paint(g, v) {
+    sky(g, '#f7a072', '#ffe3ae');
+    sun(g, 300, 150, 34);
+    cloud(g, 130, 52, 1, 'rgba(255,240,220,.9)'); cloud(g, 480, 44, 0.9, 'rgba(255,240,220,.85)');
+    bird(g, 210, 66, 1); if (!v) bird(g, 300, 56, 1.1); bird(g, 392, 80, 0.85);
+    rect(g, 0, 252, W, H - 252, '#1d7a8c');
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 67) % W, y = 272 + (i * 37) % 140;
+      line(g, x, y, x + 30, y, 'rgba(255,255,255,.5)', 3);
+    }
+    rect(g, 62, 118, 52, 142, '#fff7e6');
+    rect(g, 62, 150, 52, 24, '#d62828'); rect(g, 62, 202, 52, 24, '#d62828');
+    rect(g, 54, 96, 68, 24, '#3a3a55');
+    if (v) { circ(g, 88, 70, 17, '#ffd23f'); tri(g, 88, 70, 220, 34, 220, 104, 'rgba(255,210,63,.4)'); }
+    else circ(g, 88, 70, 13, '#8d99ae');
+    line(g, 470, 262, 470, 110, '#6b4226', 6);
+    tri(g, 470, 112, 470, 238, 538, 238, v ? '#7b2d8b' : '#fff7e6');
+    tri(g, 462, 130, 462, 238, 404, 238, '#ffd9a0');
+    tri(g, 404, 262, 544, 262, 516, 296, '#8c3b2e'); tri(g, 404, 262, 432, 296, 516, 296, '#a34a38');
+    line(g, 170, 286, 170, 168, '#6b4226', 6);
+    tri(g, 170, 170, 170, 268, 240, 268, '#fff7e6');
+    tri(g, 162, 190, 162, 268, 104, 268, '#f2a65a');
+    tri(g, 96, 286, 252, 286, 224, 322, '#1d7a8c');
+    if (v) rect(g, 108, 296, 132, 11, '#ffd23f');
+    if (v) { ell(g, 356, 300, 24, 12, '#ffb703'); tri(g, 334, 300, 318, 286, 320, 314, '#e4572e');
+             circ(g, 368, 296, 3, '#222'); }
+    rect(g, 0, 392, W, 40, '#8a6a4a');
+    if (v) { for (const x of [66, 104]) { rect(g, x, 344, 34, 48, '#a9713f'); rect(g, x, 358, 34, 6, '#6b4226'); rect(g, x, 376, 34, 6, '#6b4226'); } }
+    else { rect(g, 58, 340, 52, 52, '#b07a3f'); line(g, 58, 340, 110, 392, '#8a5a2b', 5); line(g, 110, 340, 58, 392, '#8a5a2b', 5); }
+    g.strokeStyle = 'rgba(255,247,230,.85)'; g.lineWidth = 2;
+    for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(268, 392, 12 + i * 9, 0, 7); g.stroke(); }
+    if (v) { g.fillStyle = '#ff8c1a'; g.beginPath();
+      for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - 1.57, r = i % 2 ? 8 : 19;
+        const px = 268 + Math.cos(a) * r, py = 392 + Math.sin(a) * r;
+        i ? g.lineTo(px, py) : g.moveTo(px, py); }
+      g.closePath(); g.fill(); }
+    person(g, 486, 424, 1.15, v ? '#ffd23f' : '#3a86ff', '#a9713f', '#e4572e');
+    cat(g, 356, 400, 0.9, '#8d99ae');
+  },
+},
+{
+  name: 'Stasiun Kecil', sub: 'little station',
+  spots: [
+    [288, 74, 38, 'the clock shows a new time'], [96, 110, 36, 'a signal turned green'],
+    [482, 128, 38, 'the station sign changed colour'], [230, 272, 38, 'a train window lit up'],
+    [392, 262, 40, 'the locomotive got a star'], [92, 376, 38, 'the suitcase changed colour'],
+    [300, 386, 38, 'a dog appeared'], [500, 380, 40, 'the conductor lost his cap'],
+  ],
+  paint(g, v) {
+    sky(g, '#a8d8ea', '#fdf0d5');
+    sun(g, 60, 52, 24); cloud(g, 180, 48, 0.95); cloud(g, 500, 56, 1);
+    rect(g, 330, 128, 216, 150, '#f2d5a0');
+    tri(g, 316, 130, 560, 130, 438, 82, '#8c3b2e');
+    rect(g, 368, 104, 140, 34, v ? '#2e933c' : '#1d3557');
+    g.fillStyle = '#fff7e6'; g.font = '900 21px Trebuchet MS, sans-serif';
+    g.fillText('STASIUN', 386, 128);
+    circ(g, 288, 74, 30, '#fff7e6'); circ(g, 288, 74, 30, 'rgba(0,0,0,0)');
+    g.strokeStyle = '#3a3a55'; g.lineWidth = 4; g.beginPath(); g.arc(288, 74, 29, 0, 7); g.stroke();
+    line(g, 288, 74, 288, 52, '#3a3a55', 4);
+    if (v) line(g, 288, 74, 306, 86, '#d62828', 4); else line(g, 288, 74, 270, 86, '#d62828', 4);
+    rect(g, 90, 128, 12, 120, '#3a3a55');
+    rect(g, 78, 84, 36, 56, '#22223b');
+    circ(g, 96, 98, 9, v ? '#555' : '#d62828');
+    circ(g, 96, 124, 9, v ? '#37b24d' : '#555');
+    rect(g, 0, 330, W, H - 330, '#9a8c7a');
+    rect(g, 0, 352, W, 7, '#6c757d'); rect(g, 0, 384, W, 7, '#6c757d');
+    for (let x = 8; x < W; x += 42) rect(g, x, 344, 24, 52, '#7a5c3e');
+    rect(g, 128, 222, 300, 96, '#1d7a8c');
+    rect(g, 128, 222, 300, 20, '#155e6b');
+    rect(g, 392, 196, 86, 122, '#155e6b');
+    rect(g, 406, 210, 52, 44, '#cfeef7');
+    rect(g, 452, 168, 20, 34, '#3a3a55');
+    ell(g, 462, 152, 22, 13, 'rgba(255,255,255,.9)'); ell(g, 486, 136, 27, 15, 'rgba(255,255,255,.8)');
+    for (let i = 0; i < 4; i++) {
+      const lit = v && i === 1;
+      rect(g, 146 + i * 62, 252, 44, 40, lit ? '#ffd23f' : '#cfeef7');
+      rect(g, 146 + i * 62, 252, 44, 8, 'rgba(255,255,255,.65)');
+    }
+    if (v) { g.fillStyle = '#ffd23f'; g.beginPath();
+      for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - 1.57, r = i % 2 ? 9 : 21;
+        const px = 392 + Math.cos(a) * r, py = 262 + Math.sin(a) * r;
+        i ? g.lineTo(px, py) : g.moveTo(px, py); }
+      g.closePath(); g.fill(); }
+    for (const x of [168, 248, 348, 438]) { circ(g, x, 330, 21, '#22223b'); circ(g, x, 330, 9, '#adb5bd'); }
+    rect(g, 62, 356, 60, 42, v ? '#7b2d8b' : '#b07a3f');
+    rect(g, 62, 372, 60, 8, 'rgba(0,0,0,.25)');
+    line(g, 82, 356, 82, 342, '#5b3a24', 5); line(g, 102, 356, 102, 342, '#5b3a24', 5); line(g, 82, 342, 102, 342, '#5b3a24', 5);
+    if (v) { ell(g, 300, 386, 26, 15, '#c98a5a'); circ(g, 326, 374, 12, '#c98a5a');
+             ell(g, 320, 362, 6, 12, '#8a5a2b'); rect(g, 282, 396, 8, 18, '#a9713f'); rect(g, 310, 396, 8, 18, '#a9713f');
+             line(g, 276, 380, 258, 366, '#c98a5a', 6); circ(g, 330, 372, 2.4, '#222'); }
+    else basket(g, 300, 404, 1.15, '#e4572e');
+    person(g, 500, 424, 1.15, '#1d3557', '#c98a5a', v ? null : '#1d3557');
+    tree(g, 40, 336, 0.95, '#3f9e4d');
+  },
+},
+{
+  name: 'Pantai Sore', sub: 'evening beach',
+  spots: [
+    [452, 84, 40, 'the sun sank lower'], [140, 76, 36, 'a cloud turned pink'],
+    [280, 168, 38, 'the umbrella changed stripes'], [96, 300, 38, 'a crab appeared'],
+    [420, 286, 40, 'the boat sail got a heart'], [210, 372, 38, 'the sandcastle gained a flag'],
+    [468, 338, 38, 'the palm grew extra coconuts'], [340, 398, 38, 'the towel changed colour'],
+  ],
+  paint(g, v) {
+    sky(g, '#ff9e7d', '#ffe3ae');
+    sun(g, 452, v ? 118 : 84, 34);
+    cloud(g, 140, 76, 1.05, v ? 'rgba(255,143,171,.95)' : 'rgba(255,244,230,.95)');
+    cloud(g, 330, 52, 0.9, 'rgba(255,244,230,.9)');
+    bird(g, 230, 96, 0.9); bird(g, 272, 116, 0.75);
+    rect(g, 0, 238, W, 92, '#2a9d8f');
+    for (let i = 0; i < 20; i++) {
+      const x = (i * 83) % W, y = 254 + (i * 29) % 62;
+      line(g, x, y, x + 34, y, 'rgba(255,255,255,.55)', 3);
+    }
+    rect(g, 0, 330, W, H - 330, '#f4d58d'); rect(g, 0, 330, W, 9, '#fff3d6');
+    line(g, 280, 292, 280, 176, '#8a5a2b', 6);
+    for (let i = 0; i < 6; i++) {
+      const a1 = Math.PI + i * Math.PI / 6, a2 = Math.PI + (i + 1) * Math.PI / 6;
+      g.fillStyle = i % 2 ? '#fff7e6' : (v ? '#3a86ff' : '#e4572e');
+      g.beginPath(); g.moveTo(280, 168);
+      g.lineTo(280 + Math.cos(a1) * 96, 190 + Math.sin(a1) * 40);
+      g.lineTo(280 + Math.cos(a2) * 96, 190 + Math.sin(a2) * 40);
+      g.closePath(); g.fill();
+    }
+    line(g, 420, 322, 420, 222, '#6b4226', 6);
+    tri(g, 420, 224, 420, 306, 478, 306, '#fff7e6');
+    if (v) { g.fillStyle = '#d62828';
+      g.beginPath(); g.moveTo(438, 288);
+      g.bezierCurveTo(416, 264, 430, 244, 438, 256);
+      g.bezierCurveTo(446, 244, 460, 264, 438, 288); g.fill(); }
+    tri(g, 384, 322, 492, 322, 466, 348, '#8c3b2e');
+    if (v) { ell(g, 96, 300, 24, 15, '#e4572e'); circ(g, 82, 282, 9, '#e4572e'); circ(g, 110, 282, 9, '#e4572e');
+             circ(g, 88, 292, 3, '#222'); circ(g, 104, 292, 3, '#222');
+             for (const s of [-1, 1]) for (let i = 0; i < 3; i++)
+               line(g, 96 + s * 20, 306 + i * 5, 96 + s * 38, 314 + i * 6, '#c1442e', 4); }
+    else ell(g, 96, 306, 26, 10, '#fff3d6');
+    rect(g, 178, 356, 64, 40, '#eac07a'); rect(g, 192, 332, 36, 28, '#eac07a');
+    rect(g, 172, 344, 16, 52, '#e0b26a'); rect(g, 232, 344, 16, 52, '#e0b26a');
+    if (v) { line(g, 210, 332, 210, 300, '#8a5a2b', 4); tri(g, 210, 300, 210, 318, 238, 309, '#d62828'); }
+    rect(g, 296, 384, 88, 30, v ? '#2e933c' : '#7b2d8b');
+    rect(g, 296, 394, 88, 7, 'rgba(255,255,255,.7)');
+    palm(g, 500, 424, 1.05, -1);
+    if (v) { circ(g, 452, 342, 9, '#8a5a2b'); circ(g, 484, 344, 9, '#96652f'); circ(g, 468, 352, 9, '#7a4a24'); }
+    person(g, 150, 420, 1.05, '#e4572e', '#a9713f', '#ffd23f');
+    basket(g, 420, 410, 1.1, '#ff8fab');
+  },
+},
 ];
-const DIFFS = 8;
 
-function buildScene(level) {
-  const sc = SCENES[level % SCENES.length];
-  const rand = rng(1234 + level * 777);
-  const items = [];
-  // a tidy 5 x 4 market grid with jitter: readable at a glance, differences fair
-  for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++) {
-    items.push({
-      x: 66 + col * 112 + (rand() - .5) * 26,
-      y: 150 + row * 104 + (rand() - .5) * 20,
-      type: sc.types[Math.floor(rand() * sc.types.length)],
-      color: sc.palette[Math.floor(rand() * sc.palette.length)],
-      s: 0.85 + rand() * 0.45, flip: rand() < .5 ? 1 : -1,
-    });
+/* ---------- game state ---------- */
+const $ = id => document.getElementById(id);
+const state = {
+  scene: 0, found: new Set(), done: new Set(), unlocked: 1,
+  score: 0, seconds: 0, hints: 3, hintSpot: -1, hintUntil: 0,
+  wrong: null, playing: true, startedAt: Date.now(),
+};
+const params = new URLSearchParams(location.search);
+
+function toast(msg) { $('toast').textContent = msg; }
+
+/* ---------- sound: tiny WebAudio chimes, no files ---------- */
+let audio = null;
+function beep(freq, dur, type, gain) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), gn = audio.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    gn.gain.setValueAtTime(gain || 0.12, audio.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
+    o.connect(gn).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+  } catch (e) { /* sound is a bonus, never a blocker */ }
+}
+const sndGood = () => { beep(880, 0.16); setTimeout(() => beep(1318, 0.22), 90); };
+const sndBad = () => beep(160, 0.28, 'sawtooth', 0.07);
+const sndWin = () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.3), i * 130));
+
+/* ---------- rendering ---------- */
+function drawMarkers(g, now) {
+  const sc = SCENES[state.scene];
+  for (const i of state.found) {
+    const [x, y, r] = sc.spots[i];
+    g.strokeStyle = '#ffffff'; g.lineWidth = 7;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+    g.strokeStyle = '#2e933c'; g.lineWidth = 4;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+    circ(g, x + r * 0.72, y - r * 0.72, 11, '#2e933c');
+    g.strokeStyle = '#fff'; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(x + r * 0.72 - 5, y - r * 0.72);
+    g.lineTo(x + r * 0.72 - 1, y - r * 0.72 + 4);
+    g.lineTo(x + r * 0.72 + 6, y - r * 0.72 - 5);
+    g.stroke();
   }
-  // choose 8 distinct items to mutate on the right picture
-  const order = items.map((_, i) => i).sort(() => rand() - .5);
-  const diffIdx = order.slice(0, DIFFS);
-  const kinds = ['color', 'gone', 'swap', 'flip', 'grow', 'color', 'gone', 'swap'];
-  const diffs = diffIdx.map((idx, k) => ({ idx, kind: kinds[k], x: items[idx].x, y: items[idx].y, r: 44 }));
-  const right = items.map((it, i) => {
-    const d = diffs.find(d => d.idx === i);
-    if (!d) return it;
-    const c = { ...it };
-    if (d.kind === 'color') c.color = sc.palette[(sc.palette.indexOf(it.color) + 3) % sc.palette.length];
-    if (d.kind === 'gone') c.gone = true;
-    if (d.kind === 'swap') c.type = sc.types[(sc.types.indexOf(it.type) + 3) % sc.types.length];
-    if (d.kind === 'flip') c.flip = -it.flip;
-    if (d.kind === 'grow') c.s = it.s * 1.55;
-    return c;
+  if (state.hintSpot >= 0 && now < state.hintUntil) {
+    const [x, y, r] = sc.spots[state.hintSpot];
+    const pulse = r + 10 + Math.sin(now / 130) * 7;
+    const gr = g.createRadialGradient(x, y, 4, x, y, pulse + 26);
+    gr.addColorStop(0, 'rgba(255,210,63,.55)'); gr.addColorStop(1, 'rgba(255,210,63,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, pulse + 26, 0, 7); g.fill();
+    g.strokeStyle = '#ffb703'; g.lineWidth = 4; g.setLineDash([9, 7]);
+    g.beginPath(); g.arc(x, y, pulse, 0, 7); g.stroke(); g.setLineDash([]);
+  }
+  if (state.wrong && now - state.wrong.at < 650) {
+    const { x, y } = state.wrong;
+    g.strokeStyle = '#d62828'; g.lineWidth = 6; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(x - 14, y - 14); g.lineTo(x + 14, y + 14);
+    g.moveTo(x + 14, y - 14); g.lineTo(x - 14, y + 14);
+    g.stroke();
+  }
+}
+function render(now) {
+  const sc = SCENES[state.scene];
+  sc.paint(ctxA, false); drawMarkers(ctxA, now || performance.now());
+  sc.paint(ctxB, true); drawMarkers(ctxB, now || performance.now());
+}
+function fmtTime(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function refreshHud() {
+  const sc = SCENES[state.scene];
+  $('sceneName').textContent = (state.scene + 1) + '. ' + sc.name;
+  $('capA').textContent = sc.sub; $('capB').textContent = sc.sub;
+  $('remain').textContent = 8 - state.found.size;
+  $('found').textContent = state.found.size + ' / 8';
+  $('score').textContent = state.score;
+  $('time').textContent = fmtTime(state.seconds);
+  $('hints').textContent = '🏮'.repeat(state.hints) || '—';
+  $('pips').innerHTML = sc.spots.map((_, i) =>
+    '<span class="pip' + (state.found.has(i) ? ' on' : '') + '"></span>').join('');
+  $('tabs').innerHTML = SCENES.map((s, i) =>
+    '<button data-scene="' + i + '" class="' + (i === state.scene ? 'cur' : '') +
+    (state.done.has(i) ? ' done' : '') + '"' +
+    (i >= state.unlocked ? ' disabled style="opacity:.45"' : '') + '>' +
+    (i + 1) + ' ' + s.name + '</button>').join('');
+  for (const b of $('tabs').querySelectorAll('button'))
+    b.onclick = () => loadScene(Number(b.dataset.scene));
+}
+
+/* ---------- flow ---------- */
+function loadScene(i) {
+  state.scene = i; state.found = new Set(); state.hints = 3;
+  state.hintSpot = -1; state.wrong = null; state.playing = true;
+  $('overlay').classList.remove('show');
+  toast('Scene ' + (i + 1) + ' — ' + SCENES[i].name + ' (' + SCENES[i].sub + '): find all 8 differences!');
+  refreshHud(); render();
+}
+function sceneComplete() {
+  state.done.add(state.scene);
+  state.unlocked = Math.max(state.unlocked, Math.min(6, state.scene + 2));
+  const bonus = Math.max(0, 300 - state.seconds) + state.hints * 25;
+  state.score += bonus;
+  sndWin();
+  const all = state.done.size === 6;
+  $('ovTitle').textContent = all ? '🧺 Golden Basket!' : '🎉 Scene complete!';
+  $('ovText').textContent = all
+    ? 'All 48 differences found across 6 Indonesian scenes. Pasar Pagi master!'
+    : 'All 8 differences found in ' + SCENES[state.scene].name + '! Time + lantern bonus: +' + bonus;
+  $('ovScore').textContent = state.score + ' pts';
+  $('ovSub').textContent = 'Time ' + fmtTime(state.seconds) + ' · Scenes done ' + state.done.size + ' / 6';
+  $('ovBtn').textContent = all ? 'Play again ↻' : 'Next scene →';
+  $('overlay').classList.add('show');
+  refreshHud();
+}
+$('ovBtn').onclick = () => {
+  if (state.done.size === 6) {
+    state.done.clear(); state.unlocked = 1; state.score = 0; state.seconds = 0; loadScene(0);
+  } else loadScene(Math.min(5, state.scene + 1));
+};
+
+function tap(ev, canvas) {
+  if (!state.playing) return;
+  const r = canvas.getBoundingClientRect();
+  const x = (ev.clientX - r.left) * W / r.width;
+  const y = (ev.clientY - r.top) * H / r.height;
+  const sc = SCENES[state.scene];
+  let best = -1, bestD = 1e9;
+  sc.spots.forEach(([sx, sy, sr], i) => {
+    const d = Math.hypot(x - sx, y - sy);
+    if (d <= sr + 8 && d < bestD) { best = i; bestD = d; }
   });
-  return { sc, items, right, diffs };
-}
-
-/* ---- item painters: each returns ops in a 60x60 box centred on x,y ---- */
-function itemOps(it) {
-  if (it.gone) return [];
-  const { x, y, color: c } = it, s = it.s, f = it.flip, o = [];
-  const P = (pts, fill) => o.push({ t: 'poly', pts: pts.map(([a, b]) => [x + a * s * f, y + b * s]), fill });
-  const C = (a, b, r, fill) => o.push({ t: 'circ', x: x + a * s * f, y: y + b * s, r: r * s, fill });
-  const R = (a, b, w, h, fill) => o.push({ t: 'rect', x: x + (a - w / 2) * s * f - (f < 0 ? 0 : 0), y: y + (b - h / 2) * s, w: w * s * f, h: h * s, fill });
-  const L = (a, b, d, e, stroke, w) => o.push({ t: 'line', x1: x + a * s * f, y1: y + b * s, x2: x + d * s * f, y2: y + e * s, stroke, w: (w || 3) * s });
-  o.push({ t: 'circ', x, y: y + 30 * s, r: 24 * s, fill: 'rgba(0,0,0,0.14)' }); // ground shadow
-  switch (it.type) {
-    case 'lantern':
-      L(0, -34, 0, -20, '#5b3a1e', 3); R(0, -18, 22, 7, '#5b3a1e');
-      C(0, 2, 21, c); C(0, 2, 13, 'rgba(255,240,200,0.85)');
-      L(-21, 2, 21, 2, 'rgba(0,0,0,0.25)', 2); R(0, 24, 18, 6, '#5b3a1e'); L(0, 27, 0, 36, c, 4); break;
-    case 'basket':
-      P([[-24, -6], [24, -6], [17, 24], [-17, 24]], '#b57a45');
-      L(-24, 4, 24, 4, '#8a5a2b', 3); L(-20, 14, 20, 14, '#8a5a2b', 3);
-      C(-13, -13, 11, c); C(2, -18, 12, c); C(15, -12, 10, c); C(2, -18, 5, 'rgba(255,255,255,0.5)'); break;
-    case 'umbrella':
-      P([[0, -30], [30, 2], [15, -3], [0, 2], [-15, -3], [-30, 2]], c);
-      P([[0, -30], [15, -3], [0, 2]], 'rgba(255,255,255,0.35)');
-      L(0, -30, 0, 26, '#5b3a1e', 4); L(0, 26, 9, 30, '#5b3a1e', 4); break;
-    case 'jar':
-      P([[-13, -22], [13, -22], [19, 24], [-19, 24]], c);
-      R(0, -26, 30, 8, '#5b3a1e'); P([[-13, -22], [-4, -22], [-8, 24], [-19, 24]], 'rgba(255,255,255,0.35)');
-      C(4, 4, 7, 'rgba(255,255,255,0.8)'); break;
-    case 'flower':
-      L(0, 30, 0, -2, '#2e7d32', 5); P([[0, 16], [-18, 6], [-4, 24]], '#43a047');
-      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; C(Math.cos(a) * 15, -14 + Math.sin(a) * 15, 11, c); }
-      C(0, -14, 9, '#f7d154'); break;
-    case 'kite':
-      P([[0, -32], [22, -6], [0, 22], [-22, -6]], c);
-      P([[0, -32], [22, -6], [0, -6]], 'rgba(255,255,255,0.4)');
-      L(0, 22, -8, 34, '#5b3a1e', 2); P([[-8, 30], [-16, 36], [-4, 38]], c); break;
-    case 'cup':
-      P([[-18, -14], [18, -14], [13, 20], [-13, 20]], c);
-      o.push({ t: 'ring', x: x + 24 * s * f, y: y + 2 * s, r: 10 * s, stroke: c, w: 5 * s });
-      R(0, 24, 44, 6, 'rgba(255,255,255,0.85)');
-      L(-7, -24, -10, -34, 'rgba(255,255,255,0.9)', 3); L(6, -24, 3, -34, 'rgba(255,255,255,0.9)', 3); break;
-    case 'fish':
-      P([[-28, 0], [-4, -15], [20, -8], [28, 0], [20, 10], [-4, 16]], c);
-      P([[-28, 0], [-42, -14], [-40, 14]], c);
-      C(16, -3, 4, '#fff'); C(16, -3, 2, '#222');
-      L(2, -12, 2, 13, 'rgba(255,255,255,0.55)', 4); break;
-    case 'boat':
-      P([[-32, 12], [32, 12], [20, 28], [-20, 28]], '#8a5a2b');
-      L(0, 12, 0, -30, '#5b3a1e', 4); P([[2, -30], [2, 8], [26, 8]], c); P([[-2, -24], [-2, 8], [-20, 8]], '#fff3da'); break;
-    case 'tree':
-      R(0, 18, 10, 26, '#6d4423'); C(0, -16, 24, c); C(-17, 0, 16, c); C(17, 0, 16, c);
-      C(-8, -20, 4, '#e74c3c'); C(10, -8, 4, '#e74c3c'); C(0, -30, 4, '#e74c3c'); break;
-    case 'house':
-      R(0, 8, 42, 36, '#fff3da'); P([[-28, -10], [0, -32], [28, -10]], c);
-      R(0, 16, 13, 22, '#6d4423'); R(-14, 2, 10, 10, '#5dade2'); R(14, 2, 10, 10, '#5dade2'); break;
+  if (best >= 0 && !state.found.has(best)) {
+    state.found.add(best);
+    state.score += 100;
+    if (state.hintSpot === best) state.hintSpot = -1;
+    sndGood();
+    toast('✓ Found it — ' + sc.spots[best][3] + '! ' + (8 - state.found.size) + ' to go. +100');
+    refreshHud(); render();
+    if (state.found.size === 8) { state.playing = false; setTimeout(sceneComplete, 650); }
+  } else if (best >= 0) {
+    toast('Already found that one — ' + (8 - state.found.size) + ' still hiding.');
+  } else {
+    state.score = Math.max(0, state.score - 50);
+    state.seconds += 5;
+    state.wrong = { x, y, at: performance.now() };
+    sndBad();
+    toast('✗ Not there! Wrong tap: −50 points, +5 seconds.');
+    const board = canvas === cvA ? $('boardA') : $('boardB');
+    board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
+    refreshHud(); render();
+    setTimeout(render, 700);
   }
-  return o;
 }
+cvA.addEventListener('click', ev => tap(ev, cvA));
+cvB.addEventListener('click', ev => tap(ev, cvB));
 
-function sceneOps(level, variant) {
-  const { sc, items, right } = buildScene(level);
-  const ops = [{ t: 'grad', x: 0, y: 0, w: W, h: H, c1: sc.sky[0], c2: sc.sky[1] }];
-  // sun / moon + hills + ground + market awning stripes
-  ops.push({ t: 'circ', x: 492, y: 74, r: 36, fill: level === 5 ? '#f7ead2' : '#fff3b0' });
-  ops.push({ t: 'poly', pts: [[0, 150], [150, 84], [320, 150]], fill: sc.hill });
-  ops.push({ t: 'poly', pts: [[240, 150], [430, 70], [580, 150]], fill: sc.hill });
-  ops.push({ t: 'rect', x: 0, y: 150, w: W, h: H - 150, fill: sc.ground });
-  for (let i = 0; i < 10; i++)
-    ops.push({ t: 'poly', pts: [[i * 58, 108], [i * 58 + 58, 108], [i * 58 + 46, 138], [i * 58 + 12, 138]],
-               fill: i % 2 ? '#c0392b' : '#fff3da' });
-  ops.push({ t: 'rect', x: 0, y: 104, w: W, h: 6, fill: '#5b3a1e' });
-  // stall tables under each row, plank lines, string lights: a lived-in scene
-  for (let row = 0; row < 4; row++) {
-    const ty = 186 + row * 104;
-    ops.push({ t: 'rect', x: 18, y: ty, w: W - 36, h: 14, fill: 'rgba(91,58,30,0.55)' });
-    ops.push({ t: 'rect', x: 18, y: ty + 14, w: W - 36, h: 5, fill: 'rgba(255,243,218,0.35)' });
-  }
-  for (let i = 0; i < 9; i++)
-    ops.push({ t: 'line', x1: 30 + i * 72, y1: 150, x2: i * 72 - 30, y2: H, stroke: 'rgba(91,58,30,0.18)', w: 3 });
-  for (let i = 0; i < 12; i++) {
-    const bx = 24 + i * 48, by = 58 + Math.sin(i * 1.1) * 10;
-    ops.push({ t: 'circ', x: bx, y: by, r: 6, fill: sc.palette[i % sc.palette.length] });
-  }
-  for (const it of (variant ? right : items)) ops.push(...itemOps(it));
-  return ops;
+function useHint() {
+  if (!state.playing) return;
+  const left = SCENES[state.scene].spots.map((_, i) => i).filter(i => !state.found.has(i));
+  if (!left.length) return;
+  if (state.hints <= 0) { toast('No lanterns left in this scene — trust your eyes!'); sndBad(); return; }
+  state.hints--; state.score = Math.max(0, state.score - 30);
+  state.hintSpot = left[Math.floor(Math.random() * left.length)];
+  state.hintUntil = performance.now() + 1800;
+  beep(1174, 0.2);
+  toast('🏮 The lantern glows near a hidden difference… (−30)');
+  refreshHud();
+  const tick = () => { render(); if (performance.now() < state.hintUntil) requestAnimationFrame(tick); else render(); };
+  tick();
 }
+$('hintBtn').onclick = useHint;
+$('restartBtn').onclick = () => { state.seconds += 10; loadScene(state.scene); toast('Scene restarted (+10 seconds). Fresh eyes!'); };
+document.addEventListener('keydown', ev => {
+  const k = ev.key.toLowerCase();
+  if (k === 'h') useHint();
+  else if (k === 'r') $('restartBtn').click();
+  else if (k >= '1' && k <= '6' && Number(k) <= state.unlocked) loadScene(Number(k) - 1);
+});
+setInterval(() => {
+  if (state.playing && !params.has('shot')) { state.seconds++; $('time').textContent = fmtTime(state.seconds); }
+}, 1000);
 
-/* ================= browser game ================= */
-if (typeof document !== 'undefined') {
-  const $ = id => document.getElementById(id);
-  const params = new URLSearchParams(location.search);
-  let level = Math.min(5, Math.max(0, +params.get('level') || 0));
-  let found = new Set(), hints = 3, seconds = 0, score = 0, timer = null, hintAt = null;
+/* ---------- screenshot poses (?shot=…) — real renders of this code ---------- */
+function pose() {
   const shot = params.get('shot');
-  if (shot) { // screenshot presets: some found, several still hidden
-    const n = [3, 5, 2, 6][(+shot - 1) % 4];
-    found = new Set(buildScene(level).diffs.slice(0, n).map(d => d.idx));
-    seconds = [47, 83, 31, 112][(+shot - 1) % 4]; score = n * 100;
-  }
-  function paint(cv, variant) {
-    const g = cv.getContext('2d');
-    for (const o of sceneOps(level, variant)) {
-      g.globalAlpha = 1;
-      if (o.t === 'grad') { const gr = g.createLinearGradient(0, o.y, 0, o.y + o.h); gr.addColorStop(0, o.c1); gr.addColorStop(1, o.c2); g.fillStyle = gr; g.fillRect(o.x, o.y, o.w, o.h); }
-      else if (o.t === 'rect') { g.fillStyle = o.fill; g.fillRect(Math.min(o.x, o.x + o.w), o.y, Math.abs(o.w), o.h); }
-      else if (o.t === 'circ') { g.fillStyle = o.fill; g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.fill(); }
-      else if (o.t === 'ring') { g.strokeStyle = o.stroke; g.lineWidth = o.w; g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.stroke(); }
-      else if (o.t === 'poly') { g.fillStyle = o.fill; g.beginPath(); o.pts.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); }
-      else if (o.t === 'line') { g.strokeStyle = o.stroke; g.lineWidth = o.w; g.lineCap = 'round'; g.beginPath(); g.moveTo(o.x1, o.y1); g.lineTo(o.x2, o.y2); g.stroke(); }
-    }
-    // markers on every difference found, on BOTH pictures
-    for (const d of buildScene(level).diffs) if (found.has(d.idx)) {
-      g.strokeStyle = '#ff2e63'; g.lineWidth = 5; g.beginPath(); g.arc(d.x, d.y, 40, 0, 7); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2; g.beginPath(); g.arc(d.x, d.y, 46, 0, 7); g.stroke();
-      g.fillStyle = '#ff2e63'; g.beginPath(); g.arc(d.x + 34, d.y - 34, 13, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.font = 'bold 16px Georgia'; g.textAlign = 'center'; g.fillText('✓', d.x + 34, d.y - 28);
-    }
-    if (hintAt && variant === 1) {
-      g.strokeStyle = '#ffe600'; g.lineWidth = 4; g.setLineDash([8, 7]);
-      g.beginPath(); g.arc(hintAt.x, hintAt.y, 52, 0, 7); g.stroke(); g.setLineDash([]);
-    }
-  }
-  function blip(f, t) { try { const a = blip.ctx ||= new AudioContext(), o = a.createOscillator(), gn = a.createGain();
-    o.frequency.value = f; gn.gain.setValueAtTime(.12, a.currentTime); gn.gain.exponentialRampToValueAtTime(.001, a.currentTime + t);
-    o.connect(gn).connect(a.destination); o.start(); o.stop(a.currentTime + t); } catch (e) {} }
-  function draw() {
-    paint($('left'), 0); paint($('right'), 1);
-    $('remain').textContent = DIFFS - found.size;
-    $('found').textContent = found.size + ' / ' + DIFFS;
-    $('score').textContent = score;
-    $('clock').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-    $('sceneName').textContent = 'Scene ' + (level + 1) + ' of 6 · ' + SCENES[level].name;
-    $('hint').textContent = '🏮 Lantern hint (' + hints + ')';
-    $('hint').disabled = hints === 0 || found.size === DIFFS;
-    $('next').disabled = found.size !== DIFFS;
-    $('dots').innerHTML = SCENES.map((_, i) =>
-      '<div class="dot' + (i === level ? ' on' : i < level ? ' done' : '') + '"></div>').join('');
-  }
-  function startTimer() { clearInterval(timer); if (!shot) timer = setInterval(() => { seconds++; draw(); }, 1000); }
-  function tap(cv, ev) {
-    if (found.size === DIFFS) return;
-    const r = cv.getBoundingClientRect();
-    const x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
-    const d = buildScene(level).diffs.find(d => !found.has(d.idx) && Math.hypot(d.x - x, d.y - y) < d.r);
-    if (d) {
-      found.add(d.idx); hintAt = null; score += 100; blip(880, .18); setTimeout(() => blip(1320, .22), 90);
-      $('msg').textContent = found.size === DIFFS
-        ? '🎉 Scene complete! ' + (level === 5 ? 'You cleared all 6 scenes — master of Pasar Pagi!' : 'Tap Next scene.')
-        : 'Ketemu! ' + (DIFFS - found.size) + ' still hiding…';
-      if (found.size === DIFFS) { score += Math.max(0, 300 - seconds); clearInterval(timer);
-        localStorage.setItem('pasar-pagi-best', Math.max(score, +localStorage.getItem('pasar-pagi-best') || 0)); }
-    } else {
-      seconds += 5; score = Math.max(0, score - 25); blip(160, .25);
-      cv.classList.remove('shake'); void cv.offsetWidth; cv.classList.add('shake');
-      $('msg').textContent = 'Bukan itu — wrong tap, +5 seconds. Look again, pelan-pelan…';
-    }
-    draw();
-  }
-  $('left').onclick = e => tap($('left'), e);
-  $('right').onclick = e => tap($('right'), e);
-  $('hint').onclick = () => { const left = buildScene(level).diffs.filter(d => !found.has(d.idx));
-    if (!left.length || !hints) return; hints--; hintAt = left[0]; blip(660, .3);
-    $('msg').textContent = '🏮 The lantern glows around one hiding spot on the CHANGED picture.'; draw(); };
-  $('next').onclick = () => { if (level < 5) { level++; found = new Set(); seconds = 0; hints = 3; hintAt = null;
-    $('msg').textContent = 'New scene: ' + SCENES[level].name + '. Eight changes again!'; startTimer(); draw(); } };
-  addEventListener('keydown', e => { if (e.key === 'h' || e.key === 'H') $('hint').click();
-                                     if (e.key === 'n' || e.key === 'N') $('next').click(); });
-  startTimer(); draw();
+  if (!shot) { loadScene(0); return; }
+  state.unlocked = 6;
+  if (shot === 'play') { loadScene(0); [0, 3, 5].forEach(i => state.found.add(i)); state.score = 300; state.seconds = 47; }
+  else if (shot === 'sawah') { loadScene(2); [1, 4].forEach(i => state.found.add(i)); state.score = 1150; state.seconds = 132; }
+  else if (shot === 'stasiun') { loadScene(4); [0, 3, 4, 6].forEach(i => state.found.add(i)); state.score = 2400; state.seconds = 264; }
+  else if (shot === 'end') {
+    loadScene(5); SCENES[5].spots.forEach((_, i) => state.found.add(i));
+    state.done = new Set([0, 1, 2, 3, 4, 5]); state.score = 3850; state.seconds = 391; state.hints = 2;
+    sceneComplete();
+  } else loadScene(0);
+  toast('Click a difference on either picture. Wrong taps cost 5 seconds and 50 points!');
+  refreshHud(); render();
 }
+pose();
 </script>
 </body>
 </html>
